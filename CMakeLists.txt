@@ -31,22 +31,6 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(glfw)
 
-# for c++26
-#message(NOTICE "Fetching and building Boost PFR Reflection module...")
-#
-#FetchContent_Declare(
-#    boost_pfr
-#    GIT_REPOSITORY https://github.com/boostorg/pfr
-#    GIT_TAG        boost-1.92.0 
-#    GIT_SHALLOW    TRUE # only pull the single commit
-#    GIT_PROGRESS   TRUE
-#)
-#set(BUILD_TESTING OFF CACHE INTERNAL "disable testing for sub-dependencies")
-#FetchContent_MakeAvailable(boost_pfr)
-#set(BOOST_INCLUDE ${boost_pfr_SOURCE_DIR}/include)
-#set(BOOST_INCLUDE "")
-
-
 message(NOTICE "Fetching and building zlib...")
 
 # build zlib 
@@ -124,7 +108,7 @@ FetchContent_MakeAvailable(libzip)
 # rsc_source is /resources/ in the project directory
 # rsc_out is the output. (in the binary directory.)
 
-set(RSC_FILE "editor")
+set(RSC_FILE "sharedassets")
 
 set(RSC_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/resources")
 set(RSC_TARGET "${CMAKE_CURRENT_BINARY_DIR}/${RSC_FILE}")
@@ -207,7 +191,7 @@ set(TARGET_LIBS glfw zip assimp)
 add_compile_options(-O1 -g -fno-omit-frame-pointer)
 
 if (LINUX)
-    add_link_options(-fsanitize=address) # more detailed memory leak and segfault errors
+    #add_link_options(-fsanitize=address) # more detailed memory leak and segfault errors
 endif()
 
 # core engine lib
@@ -233,21 +217,55 @@ target_include_directories(engine PUBLIC ${ENGINE_TARGET_INCLUDES})
 target_link_libraries(drawbridge_editor PRIVATE engine)
 target_include_directories(drawbridge_editor PUBLIC ${EDITOR_TARGET_INCLUDES} ${ENGINE_TARGET_INCLUDES})
 
+set(HEADER_EXPORT_DIR "${CMAKE_CURRENT_BINARY_DIR}/engine/headers")
+
 add_custom_command(TARGET drawbridge_editor POST_BUILD
+    # make the directory to copy to
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${HEADER_EXPORT_DIR}"
+
+    # native engine headers
     COMMAND ${CMAKE_COMMAND} -E copy_directory
         "${CMAKE_CURRENT_SOURCE_DIR}/data"
-        "${CMAKE_CURRENT_BINARY_DIR}/engine/headers"
-    COMMENT "Copying headers to editor build dir..."
-    VERBATIM
-)
-add_custom_command(TARGET drawbridge_editor POST_BUILD
+        "${HEADER_EXPORT_DIR}"
+
+    # include headers
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_CURRENT_SOURCE_DIR}/include"
+        "${HEADER_EXPORT_DIR}/include"
+
+    # copy over any build tools
     COMMAND ${CMAKE_COMMAND} -E copy_directory
         "${CMAKE_CURRENT_SOURCE_DIR}/tools"
-        "${CMAKE_CURRENT_BINARY_DIR}/engine/tools"
-    COMMENT "Copying buildtools to editor build dir..."
+        "${HEADER_EXPORT_DIR}/tools"
+
+    # then glfw headers
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${glfw_SOURCE_DIR}/include"
+        "${HEADER_EXPORT_DIR}"
+
+    # then assimp headers
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${assimp_SOURCE_DIR}/include"
+        "${HEADER_EXPORT_DIR}"
+
+    # assimp generated
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${assimp_BINARY_DIR}/include"
+        "${HEADER_EXPORT_DIR}"
+
+    # libzip
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${libzip_SOURCE_DIR}/lib/zip.h"
+        "${HEADER_EXPORT_DIR}/zip.h"
+
+    # libzip generated
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${libzip_BINARY_DIR}/zipconf.h"
+        "${HEADER_EXPORT_DIR}/zipconf.h"
+
+    COMMENT "Copying engine and third-party headers to editor build dir..."
     VERBATIM
 )
-
 
 include(CTest)
 enable_testing()

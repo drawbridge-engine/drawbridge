@@ -45,12 +45,51 @@ def gen_reflection(out_path, header_paths):
 #include <reflectable.hpp>
 #include <serialise.hpp>
 
-// this is a lie 
+// False warning suppression
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Winvalid-offsetof"
 
 using namespace Engine;
 """
+
+    # the reflection data is initialised within the function initialiseReflectionData().
+    # Renderer::create() actually calls this already, so we don't have to worry about
+    # calling it ourselves. However, we do have to define what initialiseReflectiobData()
+    # actually does. 
+    #
+    # for enums, we need to reflect:
+    # - how many values this enum has (enum length)
+    # - all enum fields, which includes the data:
+    #     - enum name
+    #     - enum value
+    #     - enum index
+    # 
+    # basically enums and their definition can be stored as an ordered map.
+    # you may be wondering why.
+    # the reason behind needing to reflect enums is if we want to alter
+    # an enum value on a component at runtime, while only knowing the typename
+    # which is stored as a string, we can check if that typename is in the enum
+    # registry. if it is, we can create dropdowns for any enum without
+    # hard coding them.
+    #
+    # this should actually be a lot easier than classes, because all you need is 
+    # three pieces of data and zero field memory offsets.
+    # you will need to add some new functions in reflectable.hpp to actually store
+    # any reflected enums. something like enumRegistry(), isEnum(string), things 
+    # like that.
+    #
+    # the method is probably going to be:
+    # - create an enum info class under reflectable.hpp that houses the previously
+    #   discossed reflected data (something that you can use as EnumInfo.fieldAtIndex(0).value, 
+    #   or EnumInfo.fieldCount) (maybe call this EnumDescriptor to keep it consistent with TypeDescriptor)
+    #   (TypeDescriptor can be found at ln 64 of reflectable.hpp)
+    # 
+    # - create a static map of typename strings and EnumInfos in reflectable.hpp called getEnumRegistry()
+    #   (see getTypeRegistry() ln 92 in reflectable.hpp, and ln 6 in reflectable.cpp)
+    # 
+    # - for every enum codegen.py finds, create a new EnumInfo and add it to the getEnumRegistry() map
+    #   in initialiseReflectionData(). 
+    #   (this might look like Reflection::getEnumRegistry().emplace({enum_name}, EnumInfo(all, the, info)))
 
     includes = ""
     helper_functions = ""

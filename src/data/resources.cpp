@@ -69,6 +69,8 @@ void ResourceManager::freeArchives() {
     s_archiveCache.clear();
 }
 
+// TODO : just change s_binaryDir to be static :facepalm: - faye
+
 // Returns the path to the program executable.
 // if s_binaryDir is "none", it will compute the 
 // path. otherwise, just return s_binaryDir.
@@ -82,12 +84,11 @@ const std::filesystem::path& ResourceManager::getBinaryDir() {
 #ifdef _WIN32
     // passing null through to GetModuleFileNameW
     // should apparently get the exe path.
-    // (idk if this works, please test this.)
     wchar_t path[MAX_PATH] = { 0 };
     GetModuleFileNameW(NULL, path, MAX_PATH);
     s_binaryDir = path;
 #else
-    // theres probably a way to do this but on Renderers.
+    // theres probably a way to do this but on Win11.
     s_binaryDir = std::filesystem::canonical("/proc/self/exe");
 #endif
     

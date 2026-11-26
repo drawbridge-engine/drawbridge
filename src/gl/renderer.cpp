@@ -380,24 +380,28 @@ void Renderer::beginGameLoop() {
             continue;
         }
 
+        // make sure there's a camera. if there isn't, then don't do anything!
+        // if you're in the predicament where you can't make a camera in update
+        // because no camera exists, then don't rely on making the ONLY camera in update!
+        if (!Camera::activeCamera()) {
+            DBG.logError("No active camera in game! There has to be an active camera for any behaviour to occurr.");
+            DBG.logError("Tip: You can create a camera in any active component's init function via Entity::create().addComponent<Camera>().");
+            // skip the rest of the frame
+            // (and increment the frame counter, because now we're skipping that)
+            m_frame++;
+            continue; 
+        }
         // reset the delta timer
         Time::_resetDeltaTimer();
         // get the delta time
         double dt = Time::deltaTime();
         // calculate fps. round it to avoid int truncation too
         m_currentFramesPerSecond = std::round(1.0 / dt);
-        // poll some events including glfwPollEvents.
-        preFramePollEvents(); 
         
 
-        auto cam = Camera::activeCamera();
-        // poll the Renderer events. this calls any callbacks first
-        // this should have actually been done earlier but oh well.
-        // without this, inputs would be handled on the NEXT frame
-        // instead of this one.
-        if (!cam) {
-            Logging::Logger::get().logError("No active camera in game! There has to be an active camera for any behaviour to occurr.");
-        }
+        // poll some events including glfwPollEvents.
+        preFramePollEvents(); 
+
         // poll all component behaviours
         Entity::_pollComponentBehaviours(dt);
 
