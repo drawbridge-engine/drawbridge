@@ -152,6 +152,9 @@ namespace Engine {
                 if (!_typeDesc || !_typeDesc->getFieldsForInstance) return {};
                 return _typeDesc->getFieldsForInstance(this);
             }
+
+            virtual inline void onDeserialise() {};
+
         };
     }
 }

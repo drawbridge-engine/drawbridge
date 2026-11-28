@@ -21,35 +21,7 @@ void EditorUI::init() {
     // we are using the correct context.
     ImGui::SetCurrentContext(Debug::DebugUI::get().getImGuiContext());
     
-    // start copying the logger logs 
-    // TODO : rename this function lol
-    Logging::Logger::copyLog = consoleLog;
-    log().logInfo("Begun log intercepting.");
-
-    m_uiCam = Entity::create("__EditorCam")->addComponent<Camera>();
-    m_uiCam->m_clearCol = fm::col(0.1f, 0.1f, 0.1f, 1.0f);
-    
-    // get a ptr to the imgui io (shortcut really)
-    m_io = &Debug::DebugUI::get().getIO();
-
-    // TESTING
-    auto cube = Entity::create("Cube")->addComponent<ModelDraw>();
-    cube->m_model = Model::primitive(Primitive::Cube);
-    cube->m_material->setAlbedoTx(Texture2D::createTextureFromPath("sharedassets=>textures/me trying to flirt.png"));
-
-    cube->getEntity().addChild(Entity::create("TestChild"));
-
-    m_uiCam->getEntity().transform.addPosition({0, 1, -3});
-    m_uiCam->getEntity().transform.addRotationX(10);
-
-    Renderer::get().setWndSize({1920, 1080});
-    Renderer::get().m_drawView = false; 
-
-    m_uiCam->m_framebuffer->m_postProcessSteps.push_back(ShaderProgram::createProgramFromPath("sharedassets=>shaders/postprocess.glsl"));
-    m_uiCam->m_framebuffer->setResizeWithWnd(false);
-
     m_projectDir = ResourceManager::getBinaryDir().generic_string() + '/' + resource_defaultProjectDir;
-
     if (!std::filesystem::exists(m_projectDir)) {
         if (std::error_code ec; !std::filesystem::create_directory(m_projectDir, ec)) {
             log().logError("Failed to create directory '{}'! Error: {}", m_projectDir.generic_string(), ec.message());
@@ -60,8 +32,53 @@ void EditorUI::init() {
 
     }
 
+
+    // start copying the logger logs 
+    // TODO : rename this function lol
+    Logging::Logger::copyLog = consoleLog;
+    log().logInfo("Begun log intercepting.");
+
+    m_uiCam = Entity::create("__EditorCam")->addComponent<Camera>();
+    m_uiCam->m_clearCol = fm::col(0.1f, 0.1f, 0.1f, 1.0f);
+    
+    m_uiCam->getEntity().transform.addPosition({0, 1, -3});
+    m_uiCam->getEntity().transform.addRotationX(10);
+
+    Renderer::get().setWndSize({1920, 1080});
+    Renderer::get().m_drawView = false; 
+
+    m_uiCam->m_framebuffer->m_postProcessSteps.push_back(ShaderProgram::createProgramFromPath("sharedassets=>shaders/postprocess.glsl"));
+    m_uiCam->m_framebuffer->setResizeWithWnd(false);
+
+
+    // get a ptr to the imgui io (shortcut really)
+    m_io = &Debug::DebugUI::get().getIO();
+
+    /*
+    // TESTING
+    auto cube = Entity::create("Cube")->addComponent<ModelDraw>();
+    cube->m_model = Model::primitive(Primitive::Cube);
+    cube->m_material->setAlbedoTx(Texture2D::createTextureFromPath("sharedassets=>textures/me trying to flirt.png"));
+
+    cube->getEntity().addChild(Entity::create("TestChild"));
+
     log().logInfo("Trying to serialise resource...");
     ResourceManager::saveResource(&cube->getEntity(), proj_"entity.meta");
+    */
+
+    log().logInfo("Trying to deserialise resource...");
+    auto e = ResourceManager::loadResource<Entity>(proj_"entity.meta");
+    if (!e) {
+        log().logError("Failed to load entity resource");
+    } else {
+        log().logInfo("Loaded entity '{}' ID {}",
+                        e->m_name,
+                        e->getID());
+        log().logInfo("Children: {}, components: {}, enabled: {}",
+                        e->getChildCount(),
+                        e->getComponentMap().size(),
+                        e->isEnabled());
+    }
 }
 
 void EditorUI::lateUpdate(double delta) {

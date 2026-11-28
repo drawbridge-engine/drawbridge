@@ -47,7 +47,9 @@ _ModelPtr Primitives::_generatePlaneImpl() {
         0, 1, 3,
         1, 2, 3 
     };
-    return Model::createModelWithData(vertices, indices);
+    auto _ = Model::createModelWithData(vertices, indices, GL_TRIANGLES);
+    _->m_resourcePath = primitive_planeIdentifier;
+    return _;
 }
 
 _ModelPtr Primitives::_generateInvPlaneImpl() {
@@ -65,7 +67,9 @@ _ModelPtr Primitives::_generateInvPlaneImpl() {
         0, 3, 1,
         1, 3, 2 
     };
-    return Model::createModelWithData(vertices, indices);
+    auto _ = Model::createModelWithData(vertices, indices, GL_TRIANGLES);
+    _->m_resourcePath = primitive_invPlaneIdentifier;
+    return _;
 }
 
 _ModelPtr Primitives::_generateCubeImpl() {
@@ -129,6 +133,8 @@ _ModelPtr Primitives::_generateCubeImpl() {
         21, 22, 23 
     };
 
-    return Model::createModelWithData(vertices, indices, GL_TRIANGLES);
+    auto _ = Model::createModelWithData(vertices, indices, GL_TRIANGLES);
+    _->m_resourcePath = primitive_cubeIdentifier;
+    return _;
 
 }

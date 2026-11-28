@@ -14,7 +14,14 @@ void Camera::init() {
     // add this camera to the queue after 
     // the class is fully initialised.
     s_cameraQueue.push(weak_from_this());
-    m_framebuffer = Framebuffer::create();
+
+    if (m_framebuffer) {
+        m_framebuffer = Framebuffer::create(m_framebuffer->getSize(), m_framebuffer->m_format);
+    }
+    else {
+        m_framebuffer = Framebuffer::create();
+    }
+    
     m_framebuffer->m_camera = this;
 }
 

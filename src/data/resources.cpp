@@ -23,6 +23,10 @@ const std::string& Archive::getPath() {
 
 std::unordered_map<std::string, std::shared_ptr<Archive>> ResourceManager::s_archiveCache = {};
 
+std::unordered_map<std::string, std::weak_ptr<IResource>>& ResourceManager::loadedResourceMap() {
+    static std::unordered_map<std::string, std::weak_ptr<IResource>> map;
+    return map;
+}
 
 // returns an archive from a provided archive path.
 // if the archive is not cached, load an archive and cache it.

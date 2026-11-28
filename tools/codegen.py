@@ -189,22 +189,37 @@ inline void Engine::Reflection::TypeInfo<{full_class_name}>::initTypeInfo() {{
                 if (clean_t.startswith("std::unordered_map<") or clean_t.startswith("std::map<")) and clean_t.endswith(">"):
                     inner = clean_t[clean_t.find("<") + 1 : -1]
                     parts = [p.strip() for p in re.split(r',(?![^<]*>)', inner)]
+
                     if len(parts) == 2:
-                        k_t, v_t = parts[0], parts[1]
-                        init_calls += f'    Engine::Serialise::registerMapType<{clean_t}>("{clean_t}", "{k_t}", "{v_t}");\n'
+                        k_t, v_t = parts
+
+                        init_calls += (
+                            f'    Engine::Serialise::registerMapType_Serialiser'
+                            f'<{clean_t}>("{clean_t}", "{k_t}", "{v_t}");\n'
+                        )
+
+                        init_calls += (
+                            f'    Engine::Serialise::registerMapType_Deserialiser'
+                            f'<{clean_t}>("{clean_t}", "{k_t}", "{v_t}");\n'
+                        )
 
                 # for vectors
-                if (clean_t.startswith("std::vector<") and clean_t.endswith(">")):
+                if clean_t.startswith("std::vector<") and clean_t.endswith(">"):
                     inner = clean_t[clean_t.find("<") + 1 : -1]
                     parts = [p.strip() for p in re.split(r',(?![^<]*>)', inner)]
+
                     if len(parts) == 1:
-                        k_t = parts[0]
-                        init_calls += f'    Engine::Serialise::registerVectorType<{k_t}>("{clean_t}", "{k_t}");\n'
+                        elem_t = parts[0]
 
+                        init_calls += (
+                            f'    Engine::Serialise::registerVectorType_Serialiser'
+                            f'<{elem_t}>("{clean_t}", "{elem_t}");\n'
+                        )
 
-
-
-
+                        init_calls += (
+                            f'    Engine::Serialise::registerVectorType_Deserialiser'
+                            f'<{elem_t}>("{clean_t}", "{elem_t}");\n'
+                        )
             spec_body += f"""                }};{parent_block}
                 return localFields;
             }}();
@@ -236,12 +251,26 @@ inline void Engine::Reflection::TypeInfo<{full_class_name}>::initTypeInfo() {{
     Engine::Reflection::getTypeRegistry()["{class_name}"] = &descriptor;
 
     if constexpr (std::is_base_of_v<Engine::IResource, {full_class_name}>) {{
-        Engine::Serialise::registerUniquePtrType<{full_class_name}>("std::unique_ptr<{class_name}>");
-        Engine::Serialise::registerUniquePtrType<{full_class_name}>("std::unique_ptr<{full_class_name}>");
-        Engine::Serialise::registerSharedPtrType<{full_class_name}>("std::shared_ptr<{class_name}>");
-        Engine::Serialise::registerSharedPtrType<{full_class_name}>("std::shared_ptr<{full_class_name}>");
-        Engine::Serialise::registerWeakPtrType<{full_class_name}>("std::weak_ptr<{class_name}>");
-        Engine::Serialise::registerWeakPtrType<{full_class_name}>("std::weak_ptr<{full_class_name}>");
+        Engine::Serialise::registerUniquePtrType_Extractor<{full_class_name}>("std::unique_ptr<{class_name}>");
+        Engine::Serialise::registerUniquePtrType_Extractor<{full_class_name}>("std::unique_ptr<{full_class_name}>");
+        Engine::Serialise::registerSharedPtrType_Extractor<{full_class_name}>("std::shared_ptr<{class_name}>");
+        Engine::Serialise::registerSharedPtrType_Extractor<{full_class_name}>("std::shared_ptr<{full_class_name}>");
+        Engine::Serialise::registerWeakPtrType_Extractor<{full_class_name}>("std::weak_ptr<{class_name}>");
+        Engine::Serialise::registerWeakPtrType_Extractor<{full_class_name}>("std::weak_ptr<{full_class_name}>");
+
+        Engine::Serialise::registerUniquePtrType_Loader<{full_class_name}>("std::unique_ptr<{class_name}>");
+        Engine::Serialise::registerUniquePtrType_Loader<{full_class_name}>("std::unique_ptr<{full_class_name}>");
+        Engine::Serialise::registerSharedPtrType_Loader<{full_class_name}>("std::shared_ptr<{class_name}>");
+        Engine::Serialise::registerSharedPtrType_Loader<{full_class_name}>("std::shared_ptr<{full_class_name}>");
+        Engine::Serialise::registerWeakPtrType_Loader<{full_class_name}>("std::weak_ptr<{class_name}>");
+        Engine::Serialise::registerWeakPtrType_Loader<{full_class_name}>("std::weak_ptr<{full_class_name}>");
+
+        Engine::Serialise::registerUniquePtrType_Setter<{full_class_name}>("std::unique_ptr<{class_name}>");
+        Engine::Serialise::registerUniquePtrType_Setter<{full_class_name}>("std::unique_ptr<{full_class_name}>");
+        Engine::Serialise::registerSharedPtrType_Setter<{full_class_name}>("std::shared_ptr<{class_name}>");
+        Engine::Serialise::registerSharedPtrType_Setter<{full_class_name}>("std::shared_ptr<{full_class_name}>");
+        Engine::Serialise::registerWeakPtrType_Setter<{full_class_name}>("std::weak_ptr<{class_name}>");
+        Engine::Serialise::registerWeakPtrType_Setter<{full_class_name}>("std::weak_ptr<{full_class_name}>");
     }}
 }}
 """
@@ -256,7 +285,7 @@ inline void Engine::Reflection::TypeInfo<{full_class_name}>::initTypeInfo() {{
 
     # to ignore any warnings lol
     generated_code += "}\n#pragma GCC diagnostic pop\n"
-
+    
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     with open(out_path, 'w') as f:
         f.write(generated_code)

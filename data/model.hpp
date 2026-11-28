@@ -30,8 +30,14 @@ namespace Engine {
             return instance;
         }
 
+        friend class Primitives;
+
     public:
         
+        void onDeserialise() override {
+            createModelFromPath(m_resourcePath);
+        }
+
         std::vector<std::shared_ptr<Mesh>> m_meshes;
 
         const size_t getMeshCount() const { return m_meshes.size(); }

@@ -79,6 +79,10 @@ namespace Engine {
 
     public:
 
+        void onDeserialise() override {
+            
+        }
+
         // postprocess material
         EXPORT std::shared_ptr<Material> m_postProcessMaterial = nullptr;
 

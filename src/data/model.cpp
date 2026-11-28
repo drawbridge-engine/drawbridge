@@ -35,6 +35,16 @@ std::shared_ptr<Model> Model::createModelFromPath(std::filesystem::path path, st
     // make sure the gl context exists first.
     if (!GLContext::get().isGLReady()) return nullptr;
 
+    #define TRY_PRIMITIVE(P) if (path == P->m_resourcePath) return P; else
+
+    // check first if this is an existing primitive.
+    // we do this so 1: you can use createModelFromPath(primitive_cubeIdentifer) if you WANTED
+    // but more importantly 2: so the serialiser can tell the deserialiser that this is a 
+    // primitive model without needing a new field. 
+    TRY_PRIMITIVE(Model::primitive(Primitive::Cube));
+    TRY_PRIMITIVE(Model::primitive(Primitive::Plane));
+    TRY_PRIMITIVE(Model::primitive(Primitive::InvertedPlane)); {}
+
     // create an importer instance
     Assimp::Importer importer;
 

@@ -6,6 +6,10 @@ namespace Engine {
     // was getting annoyed tpying this so much
     using _ModelPtr = std::shared_ptr<Model>;
 
+    constexpr const char* primitive_cubeIdentifier     = "__model_primitive_cube";
+    constexpr const char* primitive_planeIdentifier    = "__model_primitive_plane";
+    constexpr const char* primitive_invPlaneIdentifier = "__model_primitive_invPlane";
+
     // primitive enum is in model.hpp 
     // i had a reason to do this but i forgot 
 

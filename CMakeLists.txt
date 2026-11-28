@@ -188,10 +188,10 @@ add_custom_target(reflect_codegen DEPENDS ${GENERATED_HEADER})
 set(TARGET_LIBS glfw zip assimp)
 
 #add_compile_options(-O1 -g -fsanitize=address -fno-omit-frame-pointer)
-add_compile_options(-O1 -g -fno-omit-frame-pointer)
+add_compile_options(-O0 -g -fno-omit-frame-pointer)
 
 if (LINUX)
-    #add_link_options(-fsanitize=address) # more detailed memory leak and segfault errors
+    add_link_options(-fsanitize=address) # more detailed memory leak and segfault errors
 endif()
 
 # core engine lib

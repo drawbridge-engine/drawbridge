@@ -108,6 +108,10 @@ namespace Engine {
 
     public:
 
+        void onDeserialise() override {
+            createTextureFromPath(m_resourcePath, true, m_useMipmapping, m_format, m_filtering, m_internalFormat, m_wrapping, m_txType);
+        }
+
         // mark if the texture unit state was broken this frame
         static inline bool m_unitStateBroken = false;
 

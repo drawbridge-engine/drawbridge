@@ -27,10 +27,13 @@ namespace Engine {
         EXPORT std::string m_resourcePath;
         std::string m_metaResourcePath; 
 
+        virtual const bool isUniqueImpl() const { return true; }
+
     public:
 
         const std::string getResourcePath() const { return m_resourcePath; }
         const std::string getMetaResourcePath() const { return m_metaResourcePath; }
+        const bool isUniqueResource() const { return isUniqueImpl(); }
 
     };
 
@@ -123,6 +126,8 @@ namespace Engine {
         static Logging::Logger& log();
 
         friend class Archive;
+
+        static std::unordered_map<std::string, std::weak_ptr<IResource>>& loadedResourceMap();
 
     public:
 
@@ -281,5 +286,154 @@ namespace Engine {
 
         }
 
+        template <typename T>
+        static inline std::shared_ptr<T> loadResource(const std::string& path) {
+            log().logInfo("Loading resource '{}' as {}", path, Reflection::getFullTypenameOf<T>());
+            
+            bytes fileBuf = loadRaw(path);
+
+            if (fileBuf.size() <= 0) {
+                // no, it was not in an archive.
+                // try load the memory normally.
+                std::ifstream is(path, std::ios::binary | std::ios::ate);
+                if (!is.is_open()) {
+                    // file read failed, try load from the binary directory.
+                    std::string newPath = getBinaryDir().generic_string() + '/' + path;
+                    
+                    is.open(newPath, std::ios::binary | std::ios::ate);
+                    if (!is.is_open()) {
+                        // file read still failed, file is likely not there.
+                        log().logError("Failed to load file of type {} at {}.", Reflection::getFullTypenameOf<T>(), path);
+                        return nullptr;
+                    }
+
+                }
+                // how big is the file?
+                std::streamsize sz = is.tellg();
+                // we have the file size, navigate the cursor 
+                // to the start of the file.
+                is.seekg(0, std::ios::beg);
+
+                fileBuf = bytes(sz);
+                if (sz > 0) {
+                    // read data into the file buffer. 
+                    // if theres an error, this'll catch it.
+                    if (!is.read(reinterpret_cast<char*>(fileBuf.data()), sz)) {
+                        log().logError("Failed to read file of type {} at {}.", Reflection::getFullTypenameOf<T>(), path);
+                        return nullptr;
+                    }
+                }
+                // file buffer read into
+            }
+            // at this point we have the file info.
+
+            // push back a null terminator before letting 
+            // the parser try to parse it.
+            fileBuf.push_back(0);
+
+            log().logInfo("Loaded {} bytes", fileBuf.size());
+            
+            // yay the parser
+            Serialise::Parser parser(reinterpret_cast<char*>(fileBuf.data()));
+
+            // make sure this is actually an engine resource.
+            // (matchKeyword will go to the next keyword.)
+            if (!parser.matchKeyword(resource_fileIdentifier) || !parser.matchKeyword("@type")) {
+                log().logError("Provided file at {} is not a valid engine resource!", path);
+                return nullptr;
+            }
+
+            // after checking the first two keywords, we should be on the typename.
+            std::string typeName = parser.getIdentifier();
+            
+            // try get this type in the type registry
+            auto regIt = Reflection::getTypeRegistry().find(typeName);
+            if (regIt == Reflection::getTypeRegistry().end()) {
+                log().logError("Type '{}' is not in the registry", typeName);
+                return nullptr;
+            }
+
+            if (!regIt->second->createInstance) {
+                log().logError("Type '{}' has no createInstance", typeName);
+                return nullptr;
+            }
+
+            log().logInfo("Calling createInstance for '{}'", typeName);
+
+            auto obj = static_pointer_cast<Reflection::IReflectable>(regIt->second->createInstance());
+
+            if (!obj) {
+                log().logError("createInstance returned null");
+                return nullptr;
+            }
+
+            log().logInfo("Starting deserialisation for '{}'", typeName);
+            deserialiseObjBody(parser, obj.get());
+
+            // using dynamic_cast feels so irky to me i hate using it
+            if (auto res = std::dynamic_pointer_cast<IResource>(obj)) {
+                // we know this is an IResource, so static cast is safe.
+                res->m_metaResourcePath = path;
+                
+                // don't cache anything that isn't unique.
+                // instanceable classes like Entity will return
+                // false for this function.
+                if (res->isUniqueResource()) {
+                    loadedResourceMap().emplace(res->m_metaResourcePath, res);
+                }
+
+                res->onDeserialise();
+            }
+            return std::static_pointer_cast<T>(obj);
+
+        }
     };
+
+    namespace Serialise {
+
+        template <typename T>
+        void registerSharedPtrType_Loader(std::string typeName) {
+            smartPtrLoaderMap()[typeName] =
+                [](void* fieldPtr, const std::string& metaRcPath) {
+                    auto& ptr = *static_cast<std::shared_ptr<T>*>(fieldPtr);
+
+                    if (metaRcPath.empty()) {
+                        ptr.reset();
+                        return;
+                    }
+
+                    ptr = ResourceManager::loadResource<T>(metaRcPath);
+                };
+        }
+
+        template <typename T>
+        void registerWeakPtrType_Loader(std::string typeName) {
+            smartPtrLoaderMap()[typeName] =
+                [](void* fieldPtr, const std::string& metaRcPath) {
+                    auto& ptr = *static_cast<std::weak_ptr<T>*>(fieldPtr);
+
+                    if (metaRcPath.empty()) {
+                        ptr.reset();
+                        return;
+                    }
+
+                    ptr = ResourceManager::loadResource<T>(metaRcPath);
+                };
+        }
+
+        template <typename T>
+        void registerUniquePtrType_Loader(std::string typeName) {
+            smartPtrLoaderMap()[typeName] =
+                [](void* fieldPtr, const std::string& metaRcPath) {
+                    auto& ptr = *static_cast<std::unique_ptr<T>*>(fieldPtr);
+
+                    if (metaRcPath.empty()) {
+                        ptr.reset();
+                        return;
+                    }
+
+                    ptr.reset(ResourceManager::loadResource<T>(metaRcPath).get());
+                };
+        }
+    }
 }

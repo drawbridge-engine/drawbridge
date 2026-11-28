@@ -128,6 +128,50 @@ void Entity::release() {
     s_releaseQueue.push(m_id);
 }
 
+// untested
+std::shared_ptr<Entity> Entity::duplicate(std::shared_ptr<Entity> newParent) {
+    // create a new empty entity, with this name + (Copy)
+    auto _ = create(this->m_name.append(" (Copy)"));
+
+    // copy the transform
+    _->transform = this->transform;
+    // also change the entity ptr
+    _->transform.m_entity = _.get();
+
+    // if no new parent was specified, use the existing entities' parent
+    if (!newParent) {
+        if (!m_parent.expired()) _->setParent(m_parent.lock());
+        else                     _->setParent(s_root);
+    }
+    else _->setParent(newParent);
+
+    // set the entity stuff
+    _->m_transformDirty           = this->m_transformDirty;
+    _->m_enabledDirty             = this->m_enabledDirty;
+    _->m_enabled                  = this->m_enabled;
+    _->m_didPhysicsThisTick       = this->m_didPhysicsThisTick;
+    _->m_interpolatePhysics       = this->m_interpolatePhysics;
+    _->m_layer                    = this->m_layer;
+    _->m_physicsGlobalMatrixCache = this->m_physicsGlobalMatrixCache;
+    _->m_isRenderable             = this->m_isRenderable;
+
+    // the component map is only a map of refs.
+    // we need to copy all of them individually.
+    for (const auto& pair : this->m_componentMap) {
+        // duplicate the component
+        // keep in mind the component duplicate function
+        // will auto add itself to the entity component map. 
+        pair.second->duplicate(_);
+    }
+    for (const auto& child : this->m_children) {
+        // duplicate this entity's children and parent them to the new entity.
+        // duplicate auto parents itself to the provided entity, remember.
+        auto childPtr = child.lock();
+        if (childPtr) childPtr->duplicate(_);
+    }
+    return _;
+}
+
 // release this shared_ptr. (remove all references of it.)
 void Entity::_releaseImpl() {
     

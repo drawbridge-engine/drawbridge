@@ -76,7 +76,7 @@ namespace Engine {
         // unregister it.
         ~Camera();
 
-        EXPORT std::shared_ptr<Framebuffer> m_framebuffer;
+        EXPORT std::shared_ptr<Framebuffer> m_framebuffer = nullptr;
 
         // gl clear colour
         EXPORT fm::col m_clearCol = fm::col(0, 0, 0, 1);

@@ -210,6 +210,10 @@ namespace Engine {
 
         ~ShaderProgram();
 
+        void onDeserialise() override {
+            createProgramFromPath(m_resourcePath, m_key);
+        }
+        
         // create program from a file on the disk.
         // can also be used to get a program from an archive
         // on the disk with the help of the resource manager.

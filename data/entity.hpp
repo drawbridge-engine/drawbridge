@@ -37,6 +37,9 @@ namespace Engine {
     class Entity : public std::enable_shared_from_this<Entity>, public IEmbeddedResource {
     private:
 
+        // allow this resource to be instantiated multiple times by the resource manager
+        const bool isUniqueImpl() const override { return false; }
+
         static Logging::Logger& log() {
             static Logging::Logger instance("ENTITY");
             return instance;
@@ -81,8 +84,6 @@ namespace Engine {
         // remove this instance from the parent's children vector
         void _removeSelfFromParentChildren();
 
-        // constructor w/ default name
-        Entity() : m_name(entityDefaultName) {};
         // constructor with name, copied
         Entity(std::string name) : m_name(std::move(name)) {};
 
@@ -103,7 +104,7 @@ namespace Engine {
         void _updateEnabled();
 
         // this entity's component map. access a component via a componentTypeID.
-        EXPORT std::unordered_map<std::string_view, std::shared_ptr<IComponent>> m_componentMap;
+        EXPORT std::unordered_map<std::string, std::shared_ptr<IComponent>> m_componentMap;
 
         // this entity's component queue, for any components that have not been initialised yet.
         // this is required because if an entity is disabled, components will not run init().
@@ -158,7 +159,16 @@ namespace Engine {
         
     public:
 
-        std::unordered_map<std::string_view, std::shared_ptr<IComponent>>& getComponentMap() {
+        void onDeserialise() override {
+            _init();
+        }
+
+        // constructor w/ default name
+        Entity() = default;
+
+        // this instance's component map. 
+        // stores a string_view of a component, along with a reference to that component.
+        std::unordered_map<std::string, std::shared_ptr<IComponent>>& getComponentMap() {
             return m_componentMap;
         }
 
@@ -221,8 +231,11 @@ namespace Engine {
         // release this shared_ptr. (remove all references of it.)
         void release();
         
+        // duplicate this entity
+        std::shared_ptr<Entity> duplicate(std::shared_ptr<Entity> newParent = nullptr);
+
         // a basic entity name.
-        EXPORT std::string m_name;
+        EXPORT std::string m_name = entityDefaultName;
 
         // get an entity via id.
         static Entity* getEntityViaID(EntityID id);
@@ -263,45 +276,71 @@ namespace Engine {
         // auto player = entity->addComponent<Player>("PlayerName", playerHealth, canDoubleJump);
         template <typename T, typename ... Args>
         std::shared_ptr<T> addComponent(Args&& ... targs) {
+
+            // get a typename
+            std::string_view typeName = Reflection::getTypenameOf<T>();
+
             // does this entity already have a component with this type?
             if (getComponent<T>()) {
-                log().logError("Entity {} already has a component with that type!", m_name);
+                log().logError("Entity {} already has a component with type '{}'!", m_name, typeName);
                 return nullptr;
             }
             // create the component instance itself.
             // std::forward will just forward the arguments to any
             // constructor present in the given component class.
-            auto c = std::make_unique<T>(std::forward<Args>(targs)...);
-            c->setTypeDescriptor(&Reflection::TypeInfo<T>().descriptor);
-            // assign the component's entity pointer to this.
+            auto c = IComponent::create<T>(targs...);
+            if (!c) {
+                log().logError("Creation of component of type '{}' failed.", typeName);
+                return nullptr;
+            }
+            
+            // add the component instance
+            return addComponentInstance(c);
+        }
+
+        // add an existing component instance
+        template <typename T>
+        std::shared_ptr<T> addComponentInstance(std::shared_ptr<T> c) {
+
+            // get a typename
+            std::string typeName = std::string(Reflection::getTypenameOf<T>());
+
+            // does this entity already have a component with this type?
+            if (getComponent<T>()) {
+                log().logError("Entity {} already has a component with type '{}'!", m_name, typeName);
+                return nullptr;
+            }
+            // is this component a derivative of IComponent?
+            if (!std::is_base_of_v<IComponent, T>) return nullptr;
+
+            // this component belongs to another entity
+            if (c->m_entity != nullptr && c->m_entity != this) {
+                c->m_entity->template removeComponent<T>();
+            }
+
+            // set the component's entity ptr to this 
             c->m_entity = this;
 
-            // get the component type id
-            std::string_view id = Reflection::getFullTypenameOf<T>();
-            // assign the component it's type id for easy internal lookup
-
             // move the component to the component map
-            m_componentMap[id] = std::move(c);
-            // if this entity is enabled, run the init function.
-            if (m_enabled) {
-                m_componentMap[id]->initImpl();
+            m_componentMap[typeName] = std::move(c);
+
+            // no point attempting to run init() if the component's init has already run.
+            // this may be true if the component was duplicated.
+            if (!m_componentMap[typeName]->hasInitRun()) {
+                // if this entity is enabled, run the init function.
+                if (m_enabled) {
+                    m_componentMap[typeName]->initImpl();
+                }
+                else {
+                    // not enabled, queue the init function for later.
+                    m_componentInitQueue.push(m_componentMap[typeName]);
+                }   
             }
-            else {
-                // not enabled, queue the init function for later.
-                m_componentInitQueue.push(m_componentMap[id]);
-            }
- 
-            /*
-            DBG.logInfo("Added component '{}'. Component fields:", Reflection::getComponentTypename<T>());
-            for (const auto& field : Reflection::getComponentFields<T>()) {
-                DBG.logInfo("Field name: {}, Field offset: {}, Field type: {}", field.m_fieldName, field.m_fieldOffset, field.m_fieldType);
-            }
-            */
 
             // return a pointer to the component we just made.
             // allows for instant assignment.
             // (auto c = e->addComponent<Component>(), c is the component) 
-            return std::static_pointer_cast<T>(m_componentMap[id]);
+            return std::static_pointer_cast<T>(m_componentMap[typeName]);
         }
 
         // get a component from the entity.
@@ -309,7 +348,7 @@ namespace Engine {
         std::shared_ptr<T> getComponent() {
 
             // try find a component with the type given in the component man
-            auto it = m_componentMap.find(Reflection::getFullTypenameOf<T>());
+            auto it = m_componentMap.find(std::string(Reflection::getFullTypenameOf<T>()));
             if (it != m_componentMap.end()) {
                 // component found
                 
@@ -327,11 +366,11 @@ namespace Engine {
         void removeComponent() {
 
             // try find the component
-            auto it = m_componentMap.find(Reflection::getFullTypenameOf<T>());
+            auto it = m_componentMap.find(std::string(Reflection::getFullTypenameOf<T>()));
             if (it != m_componentMap.end()) {
 
                 // component found. get a pointer to it
-                auto c = m_componentMap[it];
+                auto c = m_componentMap[it->first];
 
                 // call the destroy function
                 c->onDestroy();

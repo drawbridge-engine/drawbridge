@@ -29,25 +29,46 @@ namespace Engine {
     class IComponent : public IEmbeddedResource {
     private:
 
+        // pointer to a specialised duplicate function
+        using duplFn = std::shared_ptr<IComponent>(*)(const IComponent&, std::shared_ptr<Entity>);
+        duplFn m_duplicateFn;
+
+        // always returns false for base components.
+        // components like ModelDraw override this
+        // to return true.
         virtual const bool canDrawImpl() const { return false; }
 
+        // component logger.
         static Logging::Logger& log() {
             static Logging::Logger instance("COMPONENT");
             return instance;
         }
 
+        // implicit duplicate function. T is derivative.
+        template <typename T>
+        static std::shared_ptr<IComponent> _duplicateImpl(const IComponent& base, std::shared_ptr<Entity> newEntity) {
+            
+            // copy the component
+            auto c = std::make_shared<T>(static_cast<const T&>(base));
+
+            // set the new component ptr
+            c->m_entity = newEntity.get();
+
+            // done
+            return c;
+        }
+
         // a ptr to this component's entity
-        Entity* m_entity;
+        Entity* m_entity = nullptr;
 
         // has this component's init() been run?
-        bool m_hasInit;
+        bool m_hasInit = false;
 
     protected:
 
         // ignore this
         static inline std::string_view _reflectionName = "IComponent";
         static inline const std::vector<ReflectableField>& (*_reflectionFieldQuery)() = nullptr;
-
 
         // init() is called when the component is added to an entity, once.
         virtual void init() {};
@@ -56,6 +77,27 @@ namespace Engine {
         virtual void physicsUpdate(double delta) {};
 
     public:
+
+        template <typename T, typename ... Args>
+        static inline std::shared_ptr<T> create(Args&& ... targs) {
+
+            // check if T is a derivative of IComponent
+            if (!std::is_base_of_v<IComponent, T>) {
+                log().logError("{} is not a derivative of {}!", Reflection::getTypenameOf<T>(), Reflection::getTypenameOf<IComponent>());
+                return nullptr;
+            }
+
+            auto c = std::make_unique<T>(std::forward<Args>(targs)...);
+            // set the component's duplicate function specialisation (mouthful)
+            c->m_duplicateFn = &_duplicateImpl<T>;
+            // set the type descriptor
+            c->setTypeDescriptor(&Reflection::TypeInfo<T>().descriptor);
+            // component creation done.
+            return c;
+        }
+
+        // duplicate this component
+        std::shared_ptr<IComponent> duplicate(std::shared_ptr<Entity> newEntity) const;
 
         // marks if this instance should render or not 
         // (given it can even be rendered)
