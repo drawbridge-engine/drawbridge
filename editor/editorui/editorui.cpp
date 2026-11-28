@@ -68,6 +68,8 @@ void EditorUI::init() {
 
     log().logInfo("Trying to deserialise resource...");
     auto e = ResourceManager::loadResource<Entity>(proj_"entity.meta");
+
+    
     if (!e) {
         log().logError("Failed to load entity resource");
     } else {

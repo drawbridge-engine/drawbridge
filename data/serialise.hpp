@@ -58,7 +58,7 @@ namespace Engine::Serialise {
 
     // utility to load / set smart pointer types
     using SmartPtrLoader    = std::function<void(void* ptrAddr, const std::string& metaRcPath)>;
-    using SmartPtrSetter    = std::function<void(void* fieldPtr, Reflection::IReflectable* instance)>;
+    using SmartPtrSetter    = std::function<void(void* fieldPtr, const std::shared_ptr<Reflection::IReflectable>& instance)>;
 
     // map of smart ptr extractor functions
     std::unordered_map<std::string, SmartPtrExtractor>& smartPtrPathExtMap();
@@ -108,15 +108,9 @@ namespace Engine::Serialise {
         static_assert(std::is_base_of_v<Reflection::IReflectable, T>, "T must derive from IReflectable");
 
         smartPtrSetterMap()[typeName] =
-            [](void* fieldPtr, Reflection::IReflectable* instance) {
-                auto* typed = static_cast<T*>(instance);
-                if (!typed) {
-                    *static_cast<std::shared_ptr<T>*>(fieldPtr) = nullptr;
-                    return;
-                }
-
+            [](void* fieldPtr, const std::shared_ptr<Reflection::IReflectable>& instance) {
                 *static_cast<std::shared_ptr<T>*>(fieldPtr) =
-                    std::shared_ptr<T>(typed);
+                    std::dynamic_pointer_cast<T>(instance);
             };
     }
 
@@ -125,16 +119,9 @@ namespace Engine::Serialise {
         static_assert(std::is_base_of_v<Reflection::IReflectable, T>, "T must derive from IReflectable");
 
         smartPtrSetterMap()[typeName] =
-            [](void* fieldPtr, Reflection::IReflectable* instance) {
-                auto* typed = static_cast<T*>(instance);
-                if (!typed) {
-                    *static_cast<std::weak_ptr<T>*>(fieldPtr) =
-                        std::weak_ptr<T>{};
-                    return;
-                }
-
+            [](void* fieldPtr, const std::shared_ptr<Reflection::IReflectable>& instance) {
                 *static_cast<std::weak_ptr<T>*>(fieldPtr) =
-                    std::shared_ptr<T>(typed);
+                    std::dynamic_pointer_cast<T>(instance);
             };
     }
 
@@ -143,15 +130,17 @@ namespace Engine::Serialise {
         static_assert(std::is_base_of_v<Reflection::IReflectable, T>, "T must derive from IReflectable");
 
         smartPtrSetterMap()[typeName] =
-            [](void* fieldPtr, Reflection::IReflectable* instance) {
-                auto* typed = static_cast<T*>(instance);
-                if (!typed) {
-                    *static_cast<std::unique_ptr<T>*>(fieldPtr) = nullptr;
-                    return;
+            [](void* fieldPtr, const std::shared_ptr<Reflection::IReflectable>& instance) {
+                auto& ptr = *static_cast<std::unique_ptr<T>*>(fieldPtr);
+                auto typed = std::dynamic_pointer_cast<T>(instance);
+                if constexpr (std::is_copy_constructible_v<T>) {
+                    ptr = typed ? std::make_unique<T>(*typed) : nullptr;
+                } else if (typed) {
+                    Reflection::reflectLogger().logError(
+                        "Cannot deserialize unique pointer to non-copyable type '{}'.",
+                        Reflection::getFullTypenameOf<T>());
+                    ptr.reset();
                 }
-
-                *static_cast<std::unique_ptr<T>*>(fieldPtr) =
-                    std::unique_ptr<T>(typed);
             };
     }
 

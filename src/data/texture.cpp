@@ -44,7 +44,7 @@ std::shared_ptr<Texture2D> Texture2D::createRenderTexture(fm::uvec2 size, GLuint
 
 // use stb_image to convert our raw texture bytes into 
 // a usable data buffer for opengl to draw with
-unsigned char* Texture2D::_processRawBytes(bytes& bytes, std::shared_ptr<Texture2D> tx) {
+unsigned char* Texture2D::_processRawBytes(bytes& bytes, Texture2D& tx) {
     // annoying asf cause stbi_load_from_memory takes ints and not uints.
     // its whatever i guess.
     int x, y, c;
@@ -58,8 +58,8 @@ unsigned char* Texture2D::_processRawBytes(bytes& bytes, std::shared_ptr<Texture
         return NULL;
     }
     // set some texture instance variables while we're here
-    tx->m_channelCount = c;
-    tx->m_txSize = {static_cast<unsigned int>(x), static_cast<unsigned int>(y)};
+    tx.m_channelCount = c;
+    tx.m_txSize = {static_cast<unsigned int>(x), static_cast<unsigned int>(y)};
     
     return out;
 }
@@ -194,11 +194,17 @@ std::shared_ptr<Texture2D> Texture2D::createTextureFromPath(std::filesystem::pat
     }
     // no existing texture.
 
-    stbi_set_flip_vertically_on_load(!flipY);
     auto texture = ResourceManager::newResource(new Texture2D);
     texture->m_resourcePath = path.generic_string();
-    // TODO : In case of error, return a default "error" texture instead.
-    
+    if (!texture->_loadFromPath(path, flipY, mipmap, format, filtering, internalFormat, wrapping, type)) {
+        return nullptr;
+    }
+    return texture;
+}
+
+bool Texture2D::_loadFromPath(const std::filesystem::path& path, bool flipY, bool mipmap, GLuint format, GLuint filtering, GLuint internalFormat, GLuint wrapping, GLuint type) {
+    stbi_set_flip_vertically_on_load(!flipY);
+
     // check if the file is in an archive first
     bytes rcFile = ResourceManager::loadRaw(path.generic_string()); 
     if (rcFile.size() > 0) {
@@ -212,15 +218,15 @@ std::shared_ptr<Texture2D> Texture2D::createTextureFromPath(std::filesystem::pat
         // stb_image.h is a small header library
         // that handles image data like this, 
         // and converts it to raw R-G-B-A-R-G-B-A data.
-        auto bytes = _processRawBytes(rcFile, texture);
-        if (!bytes) {
-            return nullptr;
+        auto imageBytes = _processRawBytes(rcFile, *this);
+        if (!imageBytes) {
+            return false;
         }
 
         // initialise texture with stbi data
-        texture->_initTextureWithData(bytes, false, mipmap, format, filtering, internalFormat, wrapping, type);
-        txPathToIDMap().emplace(texture->m_resourcePath, texture->getCacheID());
-        return texture;
+        _initTextureWithData(imageBytes, false, mipmap, format, filtering, internalFormat, wrapping, type);
+        txPathToIDMap().insert_or_assign(m_resourcePath, getCacheID());
+        return true;
     }
     // file not in an archive.
 
@@ -229,19 +235,23 @@ std::shared_ptr<Texture2D> Texture2D::createTextureFromPath(std::filesystem::pat
     if (!std::filesystem::exists(path, ec)) {
         // file read failed, print error message.
         log().logError("Texture '{}' file read error! -> {}", path.generic_string(), ec.message());
-        return nullptr;
+        return false;
     }
     // file read success!
 
     int x, y, c;
-    auto bytes = stbi_load(path.generic_string().c_str(), &x, &y, &c, 4);
-    texture->m_channelCount = c;
-    texture->m_txSize = {static_cast<unsigned int>(x), static_cast<unsigned int>(y)};
+    auto imageBytes = stbi_load(path.generic_string().c_str(), &x, &y, &c, 4);
+    if (!imageBytes) {
+        log().logError("Texture '{}' read error: {}", path.generic_string(), stbi_failure_reason());
+        return false;
+    }
+    m_channelCount = c;
+    m_txSize = {static_cast<unsigned int>(x), static_cast<unsigned int>(y)};
 
     // initialise texture with stbi data
-    texture->_initTextureWithData(bytes, false, mipmap, format, filtering, internalFormat, wrapping, type);
-    txPathToIDMap().emplace(texture->m_resourcePath, texture->getCacheID());
-    return texture;
+    _initTextureWithData(imageBytes, false, mipmap, format, filtering, internalFormat, wrapping, type);
+    txPathToIDMap().insert_or_assign(m_resourcePath, getCacheID());
+    return true;
 }
 
 void Texture2D::_initTextureWithData(const unsigned char* data, bool dontfree, bool mipmap, GLuint format, GLuint filtering, GLuint internalFormat, GLuint wrapping, GLuint type) {

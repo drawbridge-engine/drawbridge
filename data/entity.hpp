@@ -161,6 +161,28 @@ namespace Engine {
 
         void onDeserialise() override {
             _init();
+
+            for (auto& [typeName, component] : m_componentMap) {
+                if (!component) continue;
+
+                component->m_entity = this;
+                if (component->hasInitRun()) continue;
+
+                if (m_enabled) {
+                    component->initImpl();
+                } else {
+                    m_componentInitQueue.push(component);
+                }
+            }
+
+            auto children = std::move(m_children);
+            m_children.clear();
+            auto self = shared_from_this();
+            for (const auto& childWeak : children) {
+                if (auto child = childWeak.lock()) {
+                    child->setParent(self);
+                }
+            }
         }
 
         // constructor w/ default name

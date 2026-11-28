@@ -159,7 +159,8 @@ namespace Engine {
         using ICachable::ICachable; 
 
         // the shader program ID for binding to opengl
-        GLuint m_programID;
+        GLuint m_programID = 0;
+        std::shared_ptr<ShaderProgram> m_cachedProgram;
 
         // effectively the shader name. used for the unordered map.
         // this is not called the name because it is primarily used
@@ -211,7 +212,15 @@ namespace Engine {
         ~ShaderProgram();
 
         void onDeserialise() override {
-            createProgramFromPath(m_resourcePath, m_key);
+            auto program = createProgramFromPath(m_resourcePath, m_key);
+            if (!program) {
+                log().logError("Failed to restore shader program '{}' from '{}'.", m_key, m_resourcePath);
+                return;
+            }
+            if (program.get() != this) {
+                m_programID = program->m_programID;
+                m_cachedProgram = std::move(program);
+            }
         }
         
         // create program from a file on the disk.

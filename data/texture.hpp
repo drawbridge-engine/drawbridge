@@ -91,7 +91,8 @@ namespace Engine {
         // true if this texture is invalid and should not be bound
         EXPORT bool m_invalid = false;
 
-        static unsigned char* _processRawBytes(bytes& in, std::shared_ptr<Texture2D> tx);
+        static unsigned char* _processRawBytes(bytes& in, Texture2D& tx);
+        bool _loadFromPath(const std::filesystem::path& path, bool flipY, bool mipmap, GLuint format, GLuint filtering, GLuint internalFormat, GLuint wrapping, GLuint type);
 
         // does not follow the same structure as shader.hpp does. 
         // this is because this function does not create a texture,
@@ -109,7 +110,7 @@ namespace Engine {
     public:
 
         void onDeserialise() override {
-            createTextureFromPath(m_resourcePath, true, m_useMipmapping, m_format, m_filtering, m_internalFormat, m_wrapping, m_txType);
+            _loadFromPath(m_resourcePath, true, m_useMipmapping, m_format, m_filtering, m_internalFormat, m_wrapping, m_txType);
         }
 
         // mark if the texture unit state was broken this frame

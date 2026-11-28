@@ -277,7 +277,9 @@ void Engine::Serialise::deserialiseField(Parser &p, std::string_view typeName, v
             }
 
             if (auto setIt =smartPtrSetterMap().find(std::string(typeName)); setIt != smartPtrSetterMap().end()) {
-                setIt->second(ptr, instPtr.get());
+                setIt->second(ptr, instPtr);
+            } else {
+                DBG.logError("No smart pointer setter registered for '{}'.", typeName);
             }
         }
     }

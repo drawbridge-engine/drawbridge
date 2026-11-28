@@ -4,6 +4,24 @@
 
 using namespace Engine;
 
+void Model::onDeserialise() {
+    if (m_resourcePath.empty()) {
+        log().logWarning("Deserialised Model has no resource path; restoring it as the cube primitive.");
+        auto primitiveModel = Model::primitive(Primitive::Cube);
+        if (primitiveModel) {
+            m_resourcePath = primitiveModel->getResourcePath();
+            m_meshes = primitiveModel->m_meshes;
+        }
+        return;
+    }
+
+    auto loadedModel = createModelFromPath(m_resourcePath);
+    if (!loadedModel) {
+        log().logError("Failed to restore Model from resource path '{}'.", m_resourcePath);
+        return;
+    }
+    m_meshes = std::move(loadedModel->m_meshes);
+}
 
 // create a model with verted and index data
 std::shared_ptr<Model> Model::createModelWithData(std::vector<Vertex>& vertices, std::vector<GLuint>& indices, GLuint topology) {

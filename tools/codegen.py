@@ -236,11 +236,18 @@ inline void Engine::Reflection::TypeInfo<{full_class_name}>::initTypeInfo() {{
         }},
         .createInstance = []() -> std::shared_ptr<void> {{
             if constexpr (std::is_default_constructible_v<{full_class_name}>) {{
-                std::shared_ptr<{full_class_name}> obj = std::shared_ptr<{full_class_name}>(new {full_class_name}());
-                if constexpr (std::is_base_of_v<Engine::Reflection::IReflectable, {full_class_name}>) {{
-                    obj->setTypeDescriptor(&Engine::Reflection::TypeInfo<{full_class_name}>::descriptor);
+                if constexpr (std::is_base_of_v<Engine::IComponent, {full_class_name}>) {{
+                    auto obj = Engine::IComponent::create<{full_class_name}>();
+                    return std::shared_ptr<void>(obj, static_cast<Engine::Reflection::IReflectable*>(obj.get()));
+                }} else {{
+                    std::shared_ptr<{full_class_name}> obj = std::shared_ptr<{full_class_name}>(new {full_class_name}());
+                    if constexpr (std::is_base_of_v<Engine::Reflection::IReflectable, {full_class_name}>) {{
+                        obj->setTypeDescriptor(&Engine::Reflection::TypeInfo<{full_class_name}>::descriptor);
+                        return std::shared_ptr<void>(obj, static_cast<Engine::Reflection::IReflectable*>(obj.get()));
+                    }} else {{
+                        return obj;
+                    }}
                 }}
-                return obj;
             }} else {{
                 return nullptr;
             }}

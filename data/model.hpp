@@ -34,9 +34,7 @@ namespace Engine {
 
     public:
         
-        void onDeserialise() override {
-            createModelFromPath(m_resourcePath);
-        }
+        void onDeserialise() override;
 
         std::vector<std::shared_ptr<Mesh>> m_meshes;
 
