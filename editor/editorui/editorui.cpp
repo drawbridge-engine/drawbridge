@@ -68,20 +68,20 @@ void EditorUI::init() {
 
     log().logInfo("WorldGrid: {}", worldGridEntity->m_name);
 
-    /*
+    
     // TESTING
     auto cube = Entity::create("Cube")->addComponent<ModelDraw>();
     cube->m_model = Model::primitive(Primitive::Cube);
-    cube->m_material->setAlbedoTx(Texture2D::createTextureFromPath("sharedassets=>textures/me trying to flirt.png"));
+    cube->m_material->setAlbedoTx(Texture2D::createTextureFromPath(proj_"textures/prawn.png"));
 
-    cube->getEntity().addChild(Entity::create("TestChild"));
+    cube->getEntity()->addChild(Entity::create("TestChild"));
 
     log().logInfo("Trying to serialise resource...");
-    ResourceManager::saveResource(&cube->getEntity(), proj_"entity.meta");
-    */
+    ResourceManager::saveResource(cube->getEntity(), proj_"entity.meta");
+
 
     //log().logInfo("Trying to deserialise resource...");
-    auto e = ResourceManager::loadResource<Entity>(proj_"entity.meta");
+    //auto e = ResourceManager::loadResource<Entity>(proj_"entity.meta");
 }
 
 void EditorUI::lateUpdate(double delta) {

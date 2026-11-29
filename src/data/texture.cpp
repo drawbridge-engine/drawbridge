@@ -230,19 +230,25 @@ bool Texture2D::_loadFromPath(const std::filesystem::path& path, bool flipY, boo
     }
     // file not in an archive.
 
+    std::string realPath = path.generic_string();
+
      // try read the file 
     std::error_code ec;    
-    if (!std::filesystem::exists(path, ec)) {
-        // file read failed, print error message.
-        log().logError("Texture '{}' file read error! -> {}", path.generic_string(), ec.message());
-        return false;
+    if (!std::filesystem::exists(realPath, ec)) {
+        realPath = ResourceManager::getBinaryDir().string() + '/' + path.string();
+        if (!std::filesystem::exists(realPath, ec)) {
+            // file read failed, print error message.
+            log().logError("Texture '{}' file read error! -> {}", realPath, ec.message());
+            return false;
+        }
+
     }
     // file read success!
 
     int x, y, c;
-    auto imageBytes = stbi_load(path.generic_string().c_str(), &x, &y, &c, 4);
+    auto imageBytes = stbi_load(realPath.c_str(), &x, &y, &c, 4);
     if (!imageBytes) {
-        log().logError("Texture '{}' read error: {}", path.generic_string(), stbi_failure_reason());
+        log().logError("Texture '{}' read error: {}", realPath, stbi_failure_reason());
         return false;
     }
     m_channelCount = c;

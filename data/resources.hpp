@@ -17,6 +17,7 @@ namespace Engine {
     constexpr const char* resource_fileIdentifier    = "DRAWBRIDGE_RES";
     constexpr const char* resource_defaultProjectDir = "project/";
     constexpr const char* resource_defaultFileExt    = ".meta";
+    constexpr const char* resource_assetIdentifier   = "[ASSETS]";
 
     #define proj_ std::string(resource_defaultProjectDir + std::string("resources/")) + 
 
@@ -230,7 +231,10 @@ namespace Engine {
                     if (auto it = path.find(resource_archiveSeparator); it != std::string::npos) {
                         path = path.substr(it + resource_archiveSeparatorLen);
                     }
-                    filename = proj_(path) + resource_defaultFileExt;
+                    if (path.find(proj_"") != std::string::npos) {
+                        filename = path + resource_defaultFileExt;
+                    }
+                    else filename = proj_(path) + resource_defaultFileExt;
                 }
                 fullPath = filename;
             }
