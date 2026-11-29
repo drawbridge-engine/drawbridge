@@ -143,6 +143,10 @@ void EditorUI::drawViewport(ImGuiWindowFlags flags) {
         // get the window viewport available size
         ImVec2 viewportPanelSize = ImGui::GetContentRegionAvail();
 
+        if (ImGui::IsWindowHovered()) {
+            // allow mouse controls
+        }
+
         // guard against collapsed windows
         if (viewportPanelSize.x > 0.0f && viewportPanelSize.y > 0.0f) {
             fm::uvec2 targetSize = {
