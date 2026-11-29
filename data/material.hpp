@@ -9,7 +9,7 @@ namespace Engine {
     constexpr const char* materialUniform_emissionFac   = ".emission_fac";
     constexpr const char* materialUniform_roughnessFac  = ".roughness_fac";
     constexpr const char* materialUniform_metallicFac   = ".metallic_fac";
-    constexpr const char* materialUniform_ambientFac    = ".metallic_fac";
+    constexpr const char* materialUniform_ambientFac    = ".ambient_fac";
 
     constexpr const char* materialUniform_hasAlbedo     = ".has_albedo_tx";
     constexpr const char* materialUniform_hasNormal     = ".has_normal_tx";

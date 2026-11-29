@@ -89,6 +89,7 @@ namespace Engine {
         "out vec4 _transpilerID_colour;\n"
         "out vec2 _transpilerID_uv;\n"
         "out vec3 _transpilerID_normal;\n"
+        "out vec3 _transpilerID_fragPos;\n"
 
         "uniform mat4 u_model_matrix;\n"
         "uniform mat4 u_vp_matrix;\n"
@@ -102,7 +103,8 @@ namespace Engine {
         "in vec4 _transpilerID_position;\n"
         "in vec4 _transpilerID_colour;\n"
         "in vec2 _transpilerID_uv;\n"
-        "in vec3 _transpilerID_normal;\n\n"
+        "in vec3 _transpilerID_normal;\n"
+        "in vec3 _transpilerID_fragPos;\n\n"
     };
 
     // this gets added to the main function of the vertex shader
@@ -112,6 +114,7 @@ namespace Engine {
         "    _transpilerID_colour = v_colour;\n"
         "    _transpilerID_uv = v_uv;\n"
         "    _transpilerID_normal = mat3(transpose(inverse(u_model_matrix))) * v_normal;\n"
+        "    _transpilerID_fragPos = vec3(u_model_matrix * vec4(v_position, 1.0));\n"
     };
 
     constexpr const char* shader_fragmentFixTransparency = {
