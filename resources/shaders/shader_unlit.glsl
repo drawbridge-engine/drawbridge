@@ -1,6 +1,6 @@
 #VERTEX
 void main() {
-    gl_Position = vec4(v_position, 1.0);
+    gl_Position = u_vp_matrix * u_model_matrix * vec4(v_position, 1.0);
 }
 
 #FRAGMENT

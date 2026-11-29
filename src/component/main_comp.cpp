@@ -126,7 +126,7 @@ void MainComponent::update(double delta) {
 
     // test
     if (Input::getActionDown(Key::F)) {
-        RaycastHit out = Physics::Raycast({Camera::activeCamera()->getEntity().transform.getGlobalPosition(), Camera::activeCamera()->getEntity().transform.getGlobalFront()}, LayerMasks::All);
+        RaycastHit out = Physics::Raycast({Camera::activeCamera()->getEntity()->transform.getGlobalPosition(), Camera::activeCamera()->getEntity()->transform.getGlobalFront()}, LayerMasks::All);
 
         ray_start = cam->transform.getGlobalPosition();
         ray_end = ray_start + (cam->transform.getGlobalFront() * out.m_hitInfo.m_distance);

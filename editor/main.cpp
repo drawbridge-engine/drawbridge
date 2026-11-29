@@ -9,7 +9,7 @@ using namespace Engine;
 int main(int, char** args){
     Renderer::get().create({300,300}, args[1] ? args[1] : "-1");
 
-    // add the main entrypoint component to the root entity.
+    // add the main entrypoint component to the root entity->
     //Entity::s_root->addComponent<MainComponent>();
     Entity::s_root->addComponent<EditorUI>();
 

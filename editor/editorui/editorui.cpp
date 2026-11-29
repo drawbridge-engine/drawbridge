@@ -41,8 +41,8 @@ void EditorUI::init() {
     m_uiCam = Entity::create("__EditorCam")->addComponent<Camera>();
     m_uiCam->m_clearCol = fm::col(0.1f, 0.1f, 0.1f, 1.0f);
     
-    m_uiCam->getEntity().transform.addPosition({0, 1, -3});
-    m_uiCam->getEntity().transform.addRotationX(10);
+    m_uiCam->getEntity()->transform.addPosition({0, 1, -3});
+    m_uiCam->getEntity()->transform.addRotationX(10);
 
     Renderer::get().setWndSize({1920, 1080});
     Renderer::get().m_drawView = false; 
@@ -53,6 +53,20 @@ void EditorUI::init() {
 
     // get a ptr to the imgui io (shortcut really)
     m_io = &Debug::DebugUI::get().getIO();
+
+    glEnable(GL_LINE_SMOOTH);
+
+    auto worldGrid = Entity::create("__Editor_WorldGrid")->addComponent<ModelDraw>();
+    worldGrid->m_renderData.m_cullFaceEnabled = false;
+    worldGrid->m_model = Model::primitive(Primitive::Plane);
+    worldGrid->m_material->m_program = ShaderProgram::createProgramFromPath("sharedassets=>shaders/shader_world_grid.glsl");
+    worldGrid->m_material->m_data.m_hasTransparency = true;
+
+    auto worldGridEntity = worldGrid->getEntity();
+    worldGridEntity->transform.setScale({500.f, 500.f, 1.f});
+    worldGridEntity->transform.setRotationX(-90.f);
+
+    log().logInfo("WorldGrid: {}", worldGridEntity->m_name);
 
     /*
     // TESTING
@@ -66,21 +80,8 @@ void EditorUI::init() {
     ResourceManager::saveResource(&cube->getEntity(), proj_"entity.meta");
     */
 
-    log().logInfo("Trying to deserialise resource...");
+    //log().logInfo("Trying to deserialise resource...");
     auto e = ResourceManager::loadResource<Entity>(proj_"entity.meta");
-
-    
-    if (!e) {
-        log().logError("Failed to load entity resource");
-    } else {
-        log().logInfo("Loaded entity '{}' ID {}",
-                        e->m_name,
-                        e->getID());
-        log().logInfo("Children: {}, components: {}, enabled: {}",
-                        e->getChildCount(),
-                        e->getComponentMap().size(),
-                        e->isEnabled());
-    }
 }
 
 void EditorUI::lateUpdate(double delta) {
@@ -107,14 +108,17 @@ void EditorUI::lateUpdate(double delta) {
         ImGuiID dockIDMain = dockerID;
         ImGuiID dockIDLeft;
         ImGuiID dockIDBottom;
+        ImGuiID dockIDRight;
 
-        ImGui::DockBuilderSplitNode(dockIDMain, ImGuiDir_Left, 0.2f, &dockIDLeft, &dockIDMain);
+        ImGui::DockBuilderSplitNode(dockIDMain, ImGuiDir_Right, 0.2f, &dockIDRight, &dockIDMain);
         ImGui::DockBuilderSplitNode(dockIDMain, ImGuiDir_Down, 0.2f, &dockIDBottom, &dockIDMain);
+        ImGui::DockBuilderSplitNode(dockIDMain, ImGuiDir_Left, 0.2f, &dockIDLeft, &dockIDMain);
 
         // bind our specific window titles to these localized layout slots
         ImGui::DockBuilderDockWindow("WorldViewport", dockIDMain);
         ImGui::DockBuilderDockWindow("Console", dockIDBottom);
-        ImGui::DockBuilderDockWindow("Tools", dockIDLeft);
+        ImGui::DockBuilderDockWindow("Hierarchy", dockIDLeft);
+        ImGui::DockBuilderDockWindow("Properties", dockIDRight);
 
         ImGui::DockBuilderFinish(dockerID);
     }

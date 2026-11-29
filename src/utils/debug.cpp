@@ -120,34 +120,34 @@ void DebugUI::drawDebugger() {
 
             ImGui::Text("Position");
             ImGui::Text("X:%.2f Y:%.2f Z:%.2f", 
-                cam->getEntity().transform.getGlobalPositionX(),
-                cam->getEntity().transform.getGlobalPositionY(),
-                cam->getEntity().transform.getGlobalPositionZ() 
+                cam->getEntity()->transform.getGlobalPositionX(),
+                cam->getEntity()->transform.getGlobalPositionY(),
+                cam->getEntity()->transform.getGlobalPositionZ() 
             );
             ImGui::Text("Rotation");
             ImGui::Text("X:%.2f Y:%.2f Z:%.2f", 
-                cam->getEntity().transform.getGlobalRotationX(),
-                cam->getEntity().transform.getGlobalRotationY(),
-                cam->getEntity().transform.getGlobalRotationZ() 
+                cam->getEntity()->transform.getGlobalRotationX(),
+                cam->getEntity()->transform.getGlobalRotationY(),
+                cam->getEntity()->transform.getGlobalRotationZ() 
             );
             ImGui::Separator();
             ImGui::Text("Front");
             ImGui::Text("X:%.2f Y:%.2f Z:%.2f", 
-                cam->getEntity().transform.getGlobalFront().x,
-                cam->getEntity().transform.getGlobalFront().y,
-                cam->getEntity().transform.getGlobalFront().z 
+                cam->getEntity()->transform.getGlobalFront().x,
+                cam->getEntity()->transform.getGlobalFront().y,
+                cam->getEntity()->transform.getGlobalFront().z 
             );
             ImGui::Text("Right");
             ImGui::Text("X:%.2f Y:%.2f Z:%.2f", 
-                cam->getEntity().transform.getGlobalRight().x,
-                cam->getEntity().transform.getGlobalRight().y,
-                cam->getEntity().transform.getGlobalRight().z 
+                cam->getEntity()->transform.getGlobalRight().x,
+                cam->getEntity()->transform.getGlobalRight().y,
+                cam->getEntity()->transform.getGlobalRight().z 
             );
             ImGui::Text("Up");
             ImGui::Text("X:%.2f Y:%.2f Z:%.2f", 
-                cam->getEntity().transform.getGlobalUp().x,
-                cam->getEntity().transform.getGlobalUp().y,
-                cam->getEntity().transform.getGlobalUp().z 
+                cam->getEntity()->transform.getGlobalUp().x,
+                cam->getEntity()->transform.getGlobalUp().y,
+                cam->getEntity()->transform.getGlobalUp().z 
             );
             ImGui::Separator();
 
@@ -305,33 +305,7 @@ ImGuiID dockerID;
 void DebugUI::drawPropertyEditor() {
     //ImGui::ShowDemoWindow();
 
-    ImGuiWindowFlags parentFlags = ImGuiWindowFlags_MenuBar;
-    ImGui::Begin("Tools", nullptr, parentFlags);
-
     ImGuiTableFlags tableFlags = ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersOuter | ImGuiTableFlags_BordersInnerV;
-    
-    dockerID = ImGui::GetID("PropertyDocker");
-
-    if (!ImGui::DockBuilderGetNode(dockerID)) {
-        // Clear out any existing layout states for this ID
-        ImGui::DockBuilderRemoveNode(dockerID); 
-        ImGui::DockBuilderAddNode(dockerID, ImGuiDockNodeFlags_DockSpace);
-        ImGui::DockBuilderSetNodeSize(dockerID, ImGui::GetWindowSize());
-
-        ImGuiID dockIDMain = dockerID;
-        ImGuiID dockIDLeft;
-
-        ImGui::DockBuilderSplitNode(dockIDMain, ImGuiDir_Left, 0.5f, &dockIDLeft, &dockIDMain);
-
-        // Bind our specific window titles to these localized layout slots
-        ImGui::DockBuilderDockWindow("Hierarchy", dockIDLeft);
-        ImGui::DockBuilderDockWindow("Properties", dockIDMain);
-
-        ImGui::DockBuilderFinish(dockerID);
-    }
-
-    ImGui::DockSpace(dockerID, ImVec2(0.0f, 0.0f), ImGuiDockNodeFlags_None);
-    ImGui::End();
 
     ImGui::Begin("Hierarchy");
 

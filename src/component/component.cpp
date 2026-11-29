@@ -21,20 +21,20 @@ std::shared_ptr<IComponent> IComponent::duplicate(std::shared_ptr<Entity> newEnt
 }
 
 // get the entity this component is assigned to
-Entity& IComponent::getEntity() {
-    return *m_entity;
+Entity* IComponent::getEntity() {
+    return m_entity;
 }
 
 // get the entity this component is assigned to
-const Entity& IComponent::getEntity() const {
-    return *m_entity;
+const Entity* IComponent::getEntity() const {
+    return m_entity;
 }
 
 void IComponent::physicsUpdateImpl(double delta) {
     // do our physics update
     physicsUpdate(delta);
-    if (entity.transform.isDirty()) {
+    if (entity->transform.isDirty()) {
         // we did do physics this frame.
-        entity.m_didPhysicsThisTick = true;
+        entity->m_didPhysicsThisTick = true;
     }
 }

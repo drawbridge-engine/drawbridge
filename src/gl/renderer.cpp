@@ -218,7 +218,7 @@ int Renderer::create(fm::uvec2 size, std::string title, FullscreenMode fsMode, G
     if (GLContext::get().isGLReady()) return ERR_CONTEXT_EXISTS;
 
     // if the glfw context creation failed, also return early.
-    if (GLContext::get().createGLFWContext(_default_Renderer_hints, extra_Renderer_hints) != GL_CREATE_CONTEXT_SUCCESS)
+    if (GLContext::get().createGLFWContext(_default_window_hints, extra_Renderer_hints) != GL_CREATE_CONTEXT_SUCCESS)
         return ERR_WINDOW_CREATION_FAILED;
 
     // if for whatever reason the m_wnd has already been assigned, return early. 
@@ -309,7 +309,7 @@ int Renderer::create(fm::uvec2 size, std::string title, FullscreenMode fsMode, G
 // this function defines what glfw Renderer hints are set by default.
 // i.e GLFWwindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 // this is passed through to the GLContext on Renderer creation as a lambda.
-void Renderer::_default_Renderer_hints() {
+void Renderer::_default_window_hints() {
 
     // set the opengl version. in our case, OpenGL 4.6.
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
@@ -325,6 +325,7 @@ void Renderer::_default_Renderer_hints() {
     glfwWindowHint(GLFW_BLUE_BITS, 8);
     glfwWindowHint(GLFW_ALPHA_BITS, 8);
 
+    glfwWindowHint(GLFW_SAMPLES, 4);
 
     // only required on linux. forces the Renderer to run under wayland instead of x11 (if available).
     #ifndef _WIN32
@@ -502,7 +503,7 @@ void Renderer::flushRenderCommands() {
         if (!thisCam) continue;
         
         // no point rendering for a camera that isn't enabled
-        if (!thisCam->getEntity().m_enabled) continue; 
+        if (!thisCam->getEntity()->m_enabled) continue; 
 
         // set this as the active camera just to render.
         Camera::setActiveCamera(thisCam);

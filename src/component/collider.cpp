@@ -38,25 +38,25 @@ Collider::Collider(ColliderShape shape) {
 
 // gets the world center of the collider
 fm::vec3 Collider::getWorldCenter() {
-    return (m_center + m_offset).transformed(getEntity().transform.getGlobalMatrix());
+    return (m_center + m_offset).transformed(getEntity()->transform.getGlobalMatrix());
 }
 
 // gets the radius of the collider in world space
 float Collider::getWorldRadius() {
-    fm::vec3 s = getEntity().transform.getGlobalScale();
+    fm::vec3 s = getEntity()->transform.getGlobalScale();
     return m_radius * std::max({ std::abs(s.x), std::abs(s.y), std::abs(s.z) });
 }
 
 // gets the height of the collider in world space
 float Collider::getWorldHeight() {
-    fm::vec3 s = getEntity().transform.getGlobalScale();
+    fm::vec3 s = getEntity()->transform.getGlobalScale();
     return m_height * std::max({ std::abs(s.x), std::abs(s.y), std::abs(s.z) });
 }
 
 void Collider::getSegmentEnds(Collider& col, fm::vec3& outA, fm::vec3& outB)
 {
     // gets the world matrix of the collider
-    fm::mat4 world = col.getEntity().transform.getGlobalMatrix();
+    fm::mat4 world = col.getEntity()->transform.getGlobalMatrix();
     // gets half the heigh for capsule hemispherical ends
     float halfH = std::max(0.0f, (col.m_height * 0.5f) - col.m_radius);
 
@@ -598,8 +598,8 @@ void CollisionWorld::resolve(Collider* a, Collider* b, const Collider::Contact& 
     float correctionMag = std::max(0.0f, safePenetration - slop) / total * percent;
     
     // 1. push apart objects
-    if (ra) a->getEntity().transform.addPosition(c.normal * (-correctionMag * ia));
-    if (rb) b->getEntity().transform.addPosition(c.normal * ( correctionMag * ib));
+    if (ra) a->getEntity()->transform.addPosition(c.normal * (-correctionMag * ia));
+    if (rb) b->getEntity()->transform.addPosition(c.normal * ( correctionMag * ib));
 
     // 2. bouncyyyyy i love trampolining https://klipy.com/gifs/gmail-dog-3
     fm::vec3 va = ra ? ra->getVelocity() : fm::vec3::zero();
@@ -634,19 +634,19 @@ void Collider::draw() {
 
     switch (m_shape) {
         case (ColliderShape::Box) : {
-            _drawBox(m_min, m_max, entity.getRealMatrix(), line);
+            _drawBox(m_min, m_max, entity->getRealMatrix(), line);
             break;
         }
         case (ColliderShape::Sphere) : {
-            _drawSphere(m_center, m_radius, entity.getRealMatrix(), line);
+            _drawSphere(m_center, m_radius, entity->getRealMatrix(), line);
             break;
         }
         case (ColliderShape::Cylinder) : {
-            _drawCylinder(m_radius, m_height, entity.getRealMatrix(), line);
+            _drawCylinder(m_radius, m_height, entity->getRealMatrix(), line);
             break;
         }
         case (ColliderShape::Capsule) : {
-            _drawCapsule(m_radius, m_height, entity.getRealMatrix(), line);
+            _drawCapsule(m_radius, m_height, entity->getRealMatrix(), line);
             break;
         }
     }
@@ -853,10 +853,10 @@ void Collider::init() {
     m_material->m_data.m_albedoFac = {1.0f, 0.9f, 0.8f, 1.0f};
 
     // gets the rigidbody from the entity and sets the static variable based on that then creates the world collider
-    m_rb = getEntity().getComponent<Physics::Rigidbody>().get();
+    m_rb = getEntity()->getComponent<Physics::Rigidbody>().get();
     m_isStatic = (m_rb == nullptr);
     CollisionWorld::get().add(this);
-    entity.transform.m_lockTransform = m_isStatic;
+    entity->transform.m_lockTransform = m_isStatic;
 }
 
 // DESTROYS EVERYTHING MWHAHAHA and destroys the collider
@@ -870,7 +870,7 @@ void Collider::onDestroy() {
 bool Collider::checkRayIntersection(const Ray& ray, RaycastHit& outRaycastHit) {
 
     // gets the entity and the hit box
-    outRaycastHit.m_hitEntity = &getEntity();
+    outRaycastHit.m_hitEntity = getEntity();
     outRaycastHit.m_hitBox = this;
 
     // some nerdy maths shit
@@ -882,7 +882,7 @@ bool Collider::checkRayIntersection(const Ray& ray, RaycastHit& outRaycastHit) {
         ray.m_direction.transformed(worldMatrixInversed, true) // local direction
     );
 
-    // get bounding box from entity. 
+    // get bounding box from entity-> 
     Collider& boundingBox = *outRaycastHit.m_hitBox;
 
     // does a ray check depending on the shape
@@ -1182,14 +1182,14 @@ void Collider::setStatic(bool s)
     // if the collider is static, lock the transform
     // (transform can be manually unlocked, but this is
     // kind of just a warning against doing that
-    entity.transform.m_lockTransform = m_isStatic;
+    entity->transform.m_lockTransform = m_isStatic;
 }
 
 
 // gets the bounding volumes bounds in world space
 AABB Collider::getWorldAABB() {
     // gets the transform and global matrix
-    Transform& t = entity.transform;
+    Transform& t = entity->transform;
     fm::mat4 world = t.getGlobalMatrix();
 
     if (m_shape == ColliderShape::Capsule || m_shape == ColliderShape::Cylinder) {

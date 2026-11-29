@@ -28,7 +28,7 @@ void Rigidbody::physicsUpdate(double delta)
 {
     addImplicitForce(delta);
     applyGravity(delta);
-    m_lastPosition = entity.transform.getPosition();
+    m_lastPosition = entity->transform.getPosition();
 }
 
 // applies a force on the rigidbody based on the forcemode
@@ -87,7 +87,7 @@ void Rigidbody::addImplicitForce(double delta)
     // then applies the position to the entity
     fm::vec3 acceleration = totalForce;
     m_velocity += acceleration * static_cast<float>(delta);
-    entity.transform.addPosition(m_velocity * static_cast<float>(delta));
+    entity->transform.addPosition(m_velocity * static_cast<float>(delta));
     m_force = fm::vec3::zero();
 }
 

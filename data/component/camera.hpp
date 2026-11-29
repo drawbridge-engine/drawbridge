@@ -82,7 +82,7 @@ namespace Engine {
         EXPORT fm::col m_clearCol = fm::col(0, 0, 0, 1);
         // flags to clear at the end of a frame
         EXPORT bitfield m_clearFlags  = (GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
-        EXPORT std::vector<GLuint> m_glFunctions = {GL_DEPTH_TEST, GL_CULL_FACE, GL_BLEND}; 
+        EXPORT std::vector<GLuint> m_glFunctions = {GL_DEPTH_TEST, GL_CULL_FACE, GL_BLEND, GL_MULTISAMPLE}; 
 
         // set the projection mode and mark projectionDirty as true        
         void setProjectionMode(ProjectionMode pm);

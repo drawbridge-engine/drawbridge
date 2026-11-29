@@ -61,7 +61,7 @@ namespace Engine {
         // this function defines what glfw Renderer hints are set by default.
         // i.e glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
         // this is passed through to the GLContext on window creation as a lambda.
-        static void _default_Renderer_hints();
+        static void _default_window_hints();
 
         // handles changing the m_wndSize value and glViewport.
         static void _framebuffer_resize_callback(GLFWwindow* wnd, int w, int h);

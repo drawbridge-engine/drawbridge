@@ -153,8 +153,8 @@ bool BVH::raycast(const Physics::Ray& ray, Physics::RaycastHit& outHit, LayerMas
         }
 
         // gets the colliders entity and checks its mask
-        Entity& e = n.collider->getEntity();
-        if ((e.getLayerID() & mask) == 0 || e.getLayer()->m_ignoreRaycast) continue;
+        Entity* e = n.collider->getEntity();
+        if ((e->getLayerID() & mask) == 0 || e->getLayer()->m_ignoreRaycast) continue;
 
         // creates the hit variable and sets the mask
         Physics::RaycastHit h;

@@ -109,12 +109,12 @@ namespace Engine {
         virtual ~IComponent() = default; 
 
         // we don't want the entity to be written to
-        Entity& getEntity();
+        Entity* getEntity();
         // const getter instead
-        const Entity& getEntity() const;
+        const Entity* getEntity() const;
 
         // we use this to make it look nicer syntactically.
-        // this enables us to use entity.doSomething()
+        // this enables us to use entity->doSomething()
         // without entity being writable. just feels nicer to use.
         #define entity this->getEntity()
 

@@ -126,21 +126,21 @@ fm::mat4 Camera::getProjectionMat() {
 }
 fm::mat4 Camera::getViewMat() {
     // return if the transform was not touched this frame
-    //if (!entity.wasTransformDirty() || m_lastCalculatedFrame_v == Renderer::get().getFrame()) return m_viewMatrix;
-    entity.m_queueTransformReset = true;
+    //if (!entity->wasTransformDirty() || m_lastCalculatedFrame_v == Renderer::get().getFrame()) return m_viewMatrix;
+    entity->m_queueTransformReset = true;
     // (pos, pos + front, up)
 
     m_lastCalculatedFrame_v = Renderer::get().getFrame();
     
     m_viewMatrix = fm::lookAt(
-        entity.transform.getGlobalPosition(),
-        entity.transform.getGlobalPosition() + entity.transform.getGlobalFront(),
-        entity.transform.getGlobalUp());
+        entity->transform.getGlobalPosition(),
+        entity->transform.getGlobalPosition() + entity->transform.getGlobalFront(),
+        entity->transform.getGlobalUp());
     return m_viewMatrix;
 }
 
 fm::mat4 Camera::getVPMatrix() {
-    //if (!entity.wasTransformDirty() && !m_projectionDirty) return m_vpMatrixCache;
+    //if (!entity->wasTransformDirty() && !m_projectionDirty) return m_vpMatrixCache;
     m_vpMatrixCache = getProjectionMat() * getViewMat();
     return m_vpMatrixCache;
 }

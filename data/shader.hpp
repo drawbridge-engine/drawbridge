@@ -85,7 +85,7 @@ namespace Engine {
         "layout (location = 2) in vec2 v_uv;\n"
         "layout (location = 3) in vec3 v_normal;\n"
 
-        "out vec3 _transpilerID_position;\n"
+        "out vec4 _transpilerID_position;\n"
         "out vec4 _transpilerID_colour;\n"
         "out vec2 _transpilerID_uv;\n"
         "out vec3 _transpilerID_normal;\n"
@@ -99,7 +99,7 @@ namespace Engine {
     constexpr const char* shader_fragmentLayouts = {
         "#version 460 core\n"
         "layout (location = 0) out vec4 fragCol;\n"
-        "in vec3 _transpilerID_position;\n"
+        "in vec4 _transpilerID_position;\n"
         "in vec4 _transpilerID_colour;\n"
         "in vec2 _transpilerID_uv;\n"
         "in vec3 _transpilerID_normal;\n\n"
@@ -108,7 +108,7 @@ namespace Engine {
     // this gets added to the main function of the vertex shader
     // to assign the value of the out v_vars for the frag shader.
     constexpr const char* shader_vertexOut = {
-        "\n    _transpilerID_position = gl_Position.xyz;\n"
+        "\n    _transpilerID_position = gl_Position;\n"
         "    _transpilerID_colour = v_colour;\n"
         "    _transpilerID_uv = v_uv;\n"
         "    _transpilerID_normal = mat3(transpose(inverse(u_model_matrix))) * v_normal;\n"

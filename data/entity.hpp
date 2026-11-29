@@ -240,7 +240,7 @@ namespace Engine {
 
         ~Entity();
 
-        // the root entity. this will be an object's parent
+        // the root entity-> this will be an object's parent
         // by default. keep in mind, while the entity system is designed
         // to ensure every entity has a parent (except the root), we 
         // should still write code that handles an instance where the
@@ -284,6 +284,8 @@ namespace Engine {
         // set this entity's parent and return this entity
         std::shared_ptr<Entity> setParent(std::shared_ptr<Entity> parent);
 
+        Entity* setParent(Entity* parent);
+
         // same but with a ref
         std::shared_ptr<Entity> setParent(Entity& parent);
 
@@ -292,7 +294,7 @@ namespace Engine {
 
         Entity& addChild(Entity& child);
 
-        // add a component to this entity.
+        // add a component to this entity->
         // if that entity has a constructor, pass constructor
         // args through as parameters. for example: 
         // auto player = entity->addComponent<Player>("PlayerName", playerHealth, canDoubleJump);
@@ -365,7 +367,7 @@ namespace Engine {
             return std::static_pointer_cast<T>(m_componentMap[typeName]);
         }
 
-        // get a component from the entity.
+        // get a component from the entity->
         template <typename T>
         std::shared_ptr<T> getComponent() {
 
@@ -397,7 +399,7 @@ namespace Engine {
                 // call the destroy function
                 c->onDestroy();
                 // just in case the entity isn't destroyed, unhook it
-                // from the entity.
+                // from the entity->
                 c->m_entity = nullptr;
 
                 // erase the component from the map.

@@ -164,7 +164,7 @@ std::shared_ptr<Entity> Entity::duplicate(std::shared_ptr<Entity> newParent) {
         pair.second->duplicate(_);
     }
     for (const auto& child : this->m_children) {
-        // duplicate this entity's children and parent them to the new entity.
+        // duplicate this entity's children and parent them to the new entity->
         // duplicate auto parents itself to the provided entity, remember.
         auto childPtr = child.lock();
         if (childPtr) childPtr->duplicate(_);
@@ -330,6 +330,36 @@ std::shared_ptr<Entity> Entity::setParent(std::shared_ptr<Entity> parent) {
     _invalidateChildTransforms();
 
     return _this;
+}
+
+Entity* Entity::setParent(Entity* parent) {
+    // if we are trying to set the parent to itself,
+    // then uh dont do that
+    if (parent == this) return this;
+
+    // remove this entity from the parent's children vector 
+    // (if this entity has a parent)
+    _removeSelfFromParentChildren();
+
+    // add this entity to the new parent's children vector
+    parent->getChildren().push_back(weak_from_this());
+
+    // m_parent is a weak_ptr, e is a raw ptr.
+    // get the shared_ptr from the entity list.
+    // getting the shared_ptr this way is 
+    // actually the cheapest way of doing this.
+    // (O(logN))
+    // to clarify, you might think that 
+    // m_parent = std::shared_ptr<Entity>(e) 
+    // would be better, which is good thinking,
+    // but it actually causes the parent to get
+    // deleted at the end of scope.
+    // it shouldn't, but for some reason it does.
+    // idk why.
+    m_parent = getEntityMap()[parent->m_id];
+    _invalidateChildTransforms();
+
+    return this;
 }
 
 std::shared_ptr<Entity> Entity::setParent(Entity& parent) {

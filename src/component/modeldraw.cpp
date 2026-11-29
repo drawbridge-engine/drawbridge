@@ -14,7 +14,7 @@ void ModelDraw::init() {
     // if we replace this, then the old reference will automatically
     // get discarded.
     m_materials.push_back(Material::create());
-    entity.m_isRenderable = true;
+    entity->m_isRenderable = true;
 }
 
 
@@ -26,14 +26,14 @@ void ModelDraw::draw() {
     
     // draw the model
     m_model->draw(m_materials, 
-        entity.getRealMatrix(),
+        entity->getRealMatrix(),
         (Camera::activeCamera()) ? Camera::activeCamera()->getVPMatrix() : fm::mat4::identity()
     );
 
 }
 
 void ModelDraw::drawImpl(const Layer* layer) {
-    if (!m_render || !Camera::activeCamera() || !entity.isRenderable()) return;
+    if (!m_render || !Camera::activeCamera() || !entity->isRenderable()) return;
 
     bool hasTransparency = false; // true if any material has transparency
     DepthType dt;
@@ -56,9 +56,9 @@ void ModelDraw::drawImpl(const Layer* layer) {
         dt = (hasTransparency) ? DepthType::SquaredRadial : DepthType::Planar;
     }
     // get the depth from the camera
-    float depth = entity.transform.getDepth(
-        Camera::activeCamera()->getEntity().transform.getGlobalPosition(),
-        Camera::activeCamera()->getEntity().transform.getGlobalFront(),
+    float depth = entity->transform.getDepth(
+        Camera::activeCamera()->getEntity()->transform.getGlobalPosition(),
+        Camera::activeCamera()->getEntity()->transform.getGlobalFront(),
         dt
     );
 

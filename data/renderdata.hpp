@@ -16,7 +16,7 @@ namespace Engine {
 
         // which face direction to cull.
         EXPORT unsigned int m_cullFace = GL_BACK;
-
+        EXPORT bool         m_cullFaceEnabled = true;
         EXPORT unsigned int m_setPoly = GL_FRONT_AND_BACK;
 
         // what polygon mode opengl is drawing in.

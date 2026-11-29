@@ -13,12 +13,12 @@ using namespace Engine::Debug;
 void Player::init() {
     camObject = Entity::create("Camera");
     camObject->setParent(entity);
-    rb = entity.addComponent<Rigidbody>().get();
+    rb = entity->addComponent<Rigidbody>().get();
 
     rb->m_mass = 1000000000000000000.f;
     rb->m_useGravity = true;
 
-    collider = entity.addComponent<Collider>(ColliderShape::Capsule).get();
+    collider = entity->addComponent<Collider>(ColliderShape::Capsule).get();
     cam = camObject->addComponent<Camera>().get();
     camObject->transform.addPositionY(collider->m_height / -2.f);
     cam->m_clearCol = {0.1f, 0.1f, 0.1f, 1.0f};
@@ -37,7 +37,7 @@ void Player::update(double delta) {
 
 void Player::physicsUpdate(double delta) {
     movementInput(delta);
-    //camObject->transform.setGlobalPosition(getEntity().transform.getPositionX(), getEntity().transform.getPositionY() + collider->m_height / 2.f, getEntity().transform.getPositionZ());
+    //camObject->transform.setGlobalPosition(getEntity()->transform.getPositionX(), getEntity()->transform.getPositionY() + collider->m_height / 2.f, getEntity()->transform.getPositionZ());
 }
 
 void Player::onDestroy() {
@@ -69,7 +69,7 @@ void Player::movementInput(double delta) {
     // add the normalized movement vector to the position, multiplied by speed
     mov = static_cast<float>(delta) * mov.normalized() * speed;
     // NaN check. if a number is NaN, num == num will be false. 
-    if (mov == mov) getEntity().transform.addPosition(mov);
+    if (mov == mov) getEntity()->transform.addPosition(mov);
 }
 
 void Player::mouseInput(double delta) {
