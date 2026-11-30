@@ -69,6 +69,9 @@ int BVH::build(std::vector<Item>& items, size_t b, size_t e)
     // WARNING: NO FUCKING POINTERS FAYYYYEEEEE DONT POINTER THIS TO AN AABB
     // we're using indices for the left and right of the nodes vector because if we create pointers
     // to the specific nodes we might reallocate them in memory which means that the tree won't be recursive
+
+    // skill issue - faye
+
     m_nodes[index].left = l;
     m_nodes[index].right = r;
     m_nodes[index].bounds = total;
